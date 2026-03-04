@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Aventura en El Salvador</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <script type="importmap">
+        {
+            "imports": {
+                "leaflet": "https://unpkg.com/leaflet@1.9.4/dist/leaflet-src.esm.js"
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+</head>
+<body>
+    <header class="title-bar">
+        <h1 class="main-title">Mapa de Aventura en El Salvador</h1>
+        <p class="subtitle powered"><strong>Powered by ITCPO</strong></p>
+    </header>
+    <main class="container">
+        <div class="sidebar">
+            <div class="category-filter">
+                <h3>Filtrar por Categoría:</h3>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-category="all">Todos</button>
+                    <button class="filter-btn" data-category="restaurant">Restaurantes</button>
+                    <button class="filter-btn" data-category="hotel">Hoteles</button>
+                    <button class="filter-btn" data-category="hostel">Hostales</button>
+                    <button class="filter-btn" data-category="ruins">Ruinas Arqueológicas</button>
+                    <button class="filter-btn" data-category="lake">Lagos</button>
+                    <button class="filter-btn" data-category="beach">Playas</button>
+                    <button class="filter-btn" data-category="volcano">Volcanes</button>
+                    <button class="filter-btn" data-category="city">Ciudades</button>
+                    <button class="filter-btn" data-category="park">Parques</button>
+                    <button class="filter-btn" data-category="attraction">Atracciones</button>
+                </div>
+                <div class="csv-actions">
+                    <button id="download-csv-btn" class="csv-action-button">Descargar CSV por Categoría</button>
+                    <button id="upload-csv-btn" class="csv-action-button">Cargar CSV</button>
+                    <button id="create-route-btn" class="csv-action-button">Crear Ruta</button>
+                    <input type="file" id="csv-file-input" accept=".csv" style="display: none;">
+                </div>
+
+                <!-- Route creation modal -->
+                <div id="route-modal" class="help-modal route-modal" aria-hidden="true">
+                    <div class="help-modal-content route-modal-content">
+                        <span class="close-route-button close-button">&times;</span>
+                        <h2>Crear Ruta de Turismo</h2>
+                        <div class="route-form">
+                            <div class="select-row">
+                                <div>
+                                    <label for="route-origin">Origen:</label>
+                                    <select id="route-origin"></select>
+                                </div>
+                                <div>
+                                    <label for="route-destination">Destino:</label>
+                                    <select id="route-destination"></select>
+                                </div>
+                            </div>
+
+                            <label>Categorías a incluir:</label>
+                            <div id="route-categories" class="filter-buttons categories-checkboxes"></div>
+
+                            <div class="route-action-row">
+                                <button id="generate-route-btn" class="csv-action-button" style="flex:1;">Generar Ruta Sugerida</button>
+                                <button id="clear-route-btn" class="csv-action-button" style="flex:1; background:#EA4335;">Limpiar Ruta</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="map-container">
+            <div id="map" class="leaflet-map"></div>
+            <div id="info-box" class="info-box">
+                <button class="info-close" aria-label="Cerrar" title="Cerrar" style="position:absolute;right:8px;top:8px;background:transparent;border:none;font-size:20px;cursor:pointer;display:none;">&times;</button>
+                <h3 id="info-box-name"></h3>
+                <p id="info-box-description"></p>
+                <button id="download-btn" class="download-button">Mostrar más</button>
+            </div>
+        </div>
+    </main>
+    <button id="help-button" class="help-button">?</button>
+    <div id="help-modal" class="help-modal">
+        <div class="help-modal-content">
+            <span class="close-button">&times;</span>
+            <h2>Ayuda: Mapa de Aventura en El Salvador</h2>
+            <p><strong>Objetivo de la Herramienta:</strong> Esta aplicación interactiva te invita a explorar y descubrir los lugares turísticos más fascinantes de El Salvador. Cada punto en el mapa representa una localidad de interés, cuidadosamente clasificada para facilitar tu búsqueda. Ya sea que busques historia, naturaleza, gastronomía o aventura, ¡aquí encontrarás tu próximo destino!</p>
+            <p><strong>Cómo Utilizarla:</strong></p>
+            <ul>
+                <li><strong>Explorar Puntos de Interés (POI):</strong> Simplemente mueve el cursor sobre los puntos de colores en el mapa. Al hacerlo, un cuadro informativo aparecerá, mostrando el nombre y una breve descripción de la localidad. Este cuadro desaparecerá al mover el cursor.</li>
+                <li><strong>Comprender los Colores:</strong> El color de cada punto te indica el tipo de lugar que estás viendo:
+                    <ul>
+                        <li><span class="color-dot restaurant-color"></span> <strong style="color: #FF0000;">Rojo:</strong> Restaurantes (Delicias culinarias locales e internacionales)</li>
+                        <li><span class="color-dot hotel-color"></span> <strong style="color: #008000;">Verde:</strong> Hoteles (Alojamientos para tu comodidad y descanso)</li>
+                        <li><span class="color-dot hostel-color"></span> <strong style="color: #87CEEB;">Celeste:</strong> Hostales (Opciones económicas y sociales para tu estadía)</li>
+                        <li><span class="color-dot beach-color"></span> <strong style="color: #0000FF;">Azul:</strong> Playas (Costas paradisíacas para relajarse y disfrutar del sol)</li>
+                        <li><span class="color-dot volcano-color"></span> <strong style="color: #FFA500;">Naranja:</strong> Volcanes (Impresionantes formaciones naturales para la aventura)</li>
+                        <li><span class="color-dot lake-color"></span> <strong style="color: #800080;">Púrpura:</strong> Lagos (Cuerpos de agua serenos para actividades acuáticas)</li>
+                        <li><span class="color-dot attraction-color"></span> <strong style="color: #FFFF00;">Amarillo:</strong> Atracciones (Lugares de interés general y actividades recreativas)</li>
+                        <li><span class="color-dot city-color"></span> <strong style="color: #808080;">Gris:</strong> Ciudades (Centros urbanos con cultura, historia y vida local)</li>
+                        <li><span class="color-dot park-color"></span> <strong style="color: #006400;">Verde Oscuro:</strong> Parques (Espacios naturales para la recreación y conservación)</li>
+                        <li><span class="color-dot ruins-color"></span> <strong style="color: #A52A2A;">Marrón:</strong> Ruinas Arqueológicas (Ventanas al pasado prehispánico de El Salvador)</li>
+                    </ul>
+                </li>
+                <li><strong>Filtrar por Categoría:</strong> Utiliza los botones en el panel izquierdo para ver solo los lugares de una categoría específica (ej. "Playas"). El botón "Todos" mostrará todos los puntos.</li>
+                <li><strong>Descargar Información Individual:</strong> Dentro del cuadro de información de cada localidad (al pasar el cursor), haz clic en el botón "Descargar Información" para guardar los detalles de ese punto en un archivo de texto (`.txt`).</li>
+                <li><strong>Descargar Lista por Categoría (CSV):</strong> El botón "Descargar CSV por Categoría" en el panel izquierdo te permitirá exportar una lista de todos los puntos visibles (según el filtro activo) a un archivo CSV (`.csv`), útil para análisis o guardar tus favoritos. Los datos se separarán por punto y coma (`;`).</li>
+                <li><strong>Cargar Nuevos Sitios (CSV):</strong> Si tienes tu propia lista de lugares, puedes subirla con el botón "Cargar CSV". El archivo debe ser un CSV con el encabezado exacto: <code>Nombre;Tipo;Latitud;Longitud;Descripción</code>. Los nuevos sitios se añadirán al mapa.</li>
+                <li><strong>Crear Rutas Sugeridas:</strong> Al usar la opción "Crear Ruta" podrás seleccionar origen, destino y las categorías que quieres incluir; la aplicación generará una ruta sugerida con puntos intermedios. Los puntos numerados y la línea de la ruta se dibujan en una capa superior del mapa para que siempre se visualicen claramente por encima de otros marcadores.</li>
+                <li><strong>Ayuda Adicional:</strong> Si necesitas esta ayuda nuevamente, haz clic en el botón flotante con el signo de interrogación (<span class="help-button-text">?</span>) en la esquina inferior derecha de la pantalla.</li>
+            </ul>
+            <p>¡Esperamos que disfrutes tu aventura por El Salvador!</p>
+
+            <!-- Footer note inside help modal -->
+            <div class="help-footer" aria-hidden="true">
+                © 2025 Carlos Alfredo Castillo Flores - ITCPO. Todos los derechos reservados.
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <!-- Footer (fixed at bottom) -->
+    <footer class="site-footer" role="contentinfo">
+        <div class="site-footer-inner">
+            © 2025 Carlos Alfredo Castillo Flores - ITCPO. Todos los derechos reservados.
+        </div>
+    </footer>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>

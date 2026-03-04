@@ -1,0 +1,763 @@
+body {
+    font-family: 'Roboto', sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #F0F2F5; /* Softer, modern light grey-blue */
+    color: #36454F; /* Charcoal for main text */
+    font-size: 12px; /* Base font size as requested */
+    overflow-x: hidden; /* Prevent horizontal scroll */
+}
+
+.title-bar {
+    background-color: #FFA500; /* Naranja */
+    color: white;
+    padding: 15px 20px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.main-title {
+    margin: 0;
+    font-size: 28px; /* Increased from 24px to 28px */
+    flex-grow: 1; /* Allows title to take available space */
+    text-align: center;
+}
+
+.subtitle {
+    margin: 0;
+    font-size: 14px;
+    position: absolute;
+    right: 20px;
+    white-space: nowrap; /* Prevent wrapping */
+}
+
+/* Powered-by styling and slow on/off (fade) animation */
+.subtitle.powered {
+    font-weight: 700; /* Bold */
+    color: #FFFFFF; /* Keep it visible on the orange bar */
+    -webkit-animation: powerPulse 3.6s ease-in-out infinite;
+    animation: powerPulse 3.6s ease-in-out infinite;
+    /* Slightly increase contrast glow */
+    text-shadow: 0 1px 0 rgba(0,0,0,0.15), 0 0 8px rgba(255,255,255,0.08);
+}
+
+/* Keyframes for a slow fade in/out to mimic power on/off */
+@-webkit-keyframes powerPulse {
+    0% { opacity: 0.15; transform: translateY(0); }
+    20% { opacity: 1; transform: translateY(-1px); }
+    60% { opacity: 1; transform: translateY(-1px); }
+    100% { opacity: 0.15; transform: translateY(0); }
+}
+@keyframes powerPulse {
+    0% { opacity: 0.15; transform: translateY(0); }
+    20% { opacity: 1; transform: translateY(-1px); }
+    60% { opacity: 1; transform: translateY(-1px); }
+    100% { opacity: 0.15; transform: translateY(0); }
+}
+
+.container {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    padding: 30px; /* Increased padding for more space */
+    min-height: calc(100vh - 70px);
+    gap: 30px; /* Increased gap between sidebar and map */
+}
+
+.sidebar {
+    width: 280px; /* Slightly wider sidebar */
+    flex-shrink: 0;
+}
+
+.map-container {
+    position: relative;
+    flex-grow: 1;
+    height: 600px;
+    background-color: #FFFFFF; /* White background for the map container */
+    border: none; /* Remove border */
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08); /* Softer, more pronounced shadow */
+    border-radius: 12px; /* More rounded corners */
+    overflow: hidden;
+    
+    /* New: El Salvador SVG as a subtle background */
+    background-image: url('/el_salvador_map.svg');
+    background-size: cover; /* Cover the container */
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.leaflet-map {
+    width: 100%;
+    height: 100%;
+    border-radius: 12px; /* Match container border-radius */
+    
+    /* New: Position above the SVG background */
+    position: absolute;
+    top: 0;
+    left: 0;
+    
+    /* New: Semi-transparent white to show subtle background SVG */
+    background-color: rgba(255, 255, 255, 0.96); /* Slightly more opaque white for better contrast */
+    z-index: 2; /* Ensure it's above the map-container's background */
+}
+
+.poi-markers-container {
+    display: none;
+}
+
+.poi-marker {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 3px solid #FFFFFF; /* White border */
+    box-shadow: 0 0 8px rgba(0,0,0,0.5), 0 0 3px rgba(0,0,0,0.2); /* Refined shadow */
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.2s ease; /* Smoother transition */
+    transform: translate(-50%, -50%);
+    z-index: 10;
+}
+
+.poi-marker:hover {
+    transform: translate(-50%, -50%) scale(1.5); /* Slightly larger scale on hover */
+    z-index: 100;
+    box-shadow: 0 0 18px rgba(0,0,0,0.8), 0 0 6px rgba(0,0,0,0.5); /* Enhanced hover shadow */
+}
+
+/* POI Type Colors */
+.restaurant-color { background-color: #FF0000; } /* Rojo */
+.hotel-color { background-color: #008000; } /* Verde */
+.hostel-color { background-color: #87CEEB; } /* Celeste */
+.beach-color { background-color: #0000FF; } /* Azul */
+.volcano-color { background-color: #FFA500; } /* Naranja */
+.lake-color { background-color: #800080; } /* Púrpura */
+.attraction-color { background-color: #FFFF00; } /* Amarillo */
+.city-color { background-color: #808080; } /* Gris */
+.park-color { background-color: #006400; } /* Verde Oscuro */
+.ruins-color { background-color: #A52A2A; } /* Marrón */
+
+.info-box {
+    position: absolute;
+    background-color: rgba(255, 255, 255, 0.98); /* Near-white background */
+    border: none; /* Remove border */
+    border-radius: 8px; /* Slightly rounded corners */
+    padding: 16px; /* Slightly reduced padding to fit content */
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15); /* Modern, deeper shadow */
+    min-width: 180px;
+    max-width: 48vw; /* Slightly larger relative max width so box can expand */
+    width: auto; /* Allow width to adapt to content up to max-width */
+    z-index: 50; 
+    display: none; /* Hidden by default */
+    font-size: 12px;
+    line-height: 1.45; /* Slightly tighter for compactness */
+    white-space: normal; /* Allow text wrapping */
+    word-break: break-word; /* Prevent overflow on long words/URLs */
+    overflow: auto; /* Allow scrolling if content exceeds max-height */
+    max-height: 70vh; /* Prevent the box from growing beyond a portion of the screen */
+    text-align: justify; /* Justify content so it fits neatly within the box */
+    padding-bottom: 12px; /* leave space for buttons */
+}
+
+/* Expanded info box when user requests more details */
+.info-box.expanded {
+    max-width: 80vw !important;
+    max-height: 85vh !important;
+    overflow: auto !important;
+}
+
+.info-box h3 {
+    margin-top: 0;
+    margin-bottom: 8px;
+    color: #36454F; /* Charcoal */
+    font-size: clamp(14px, 1.6vw, 18px); /* Responsive heading size */
+    word-break: break-word;
+}
+
+.info-box p {
+    margin-bottom: 10px;
+    color: #6A7B8D; /* Medium grey */
+    font-size: 12px;
+    white-space: normal;
+    word-wrap: break-word;
+    text-align: justify; /* Ensure paragraphs are justified */
+    hyphens: auto; /* Allow hyphenation for better wrapping */
+}
+
+.download-button {
+    background-color: #34A853; /* Modern green */
+    color: white;
+    padding: 10px 20px; /* Larger padding */
+    border: none;
+    border-radius: 6px; /* Slightly more rounded */
+    cursor: pointer;
+    font-size: 13px; /* Slightly larger font */
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    width: 100%;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.download-button:hover {
+    background-color: #2D8B45; /* Darker green on hover */
+    transform: translateY(-2px);
+}
+
+.help-button {
+    position: fixed;
+    bottom: 30px; /* Slightly higher */
+    right: 30px; /* Slightly more inwards */
+    background-color: #FFA500; /* Naranja para botón de ayuda */
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 55px; /* Slightly larger */
+    height: 55px; /* Slightly larger */
+    font-size: 26px; /* Larger icon */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.25); /* Deeper shadow */
+    z-index: 1000;
+    transition: background-color 0.25s ease, transform 0.2s ease;
+}
+
+.help-button:hover {
+    background-color: #CC8400; /* Darker naranja on hover */
+    transform: scale(1.08); /* Slight scale */
+}
+
+.help-modal {
+    display: none; /* Hidden by default */
+    position: fixed; /* Stay in place */
+    z-index: 1001; /* Sit on top */
+    left: 0;
+    top: 0;
+    width: 100%; /* Full width */
+    height: 100%; /* Full height */
+    overflow: auto; /* Enable scroll if needed */
+    background-color: rgba(0,0,0,0.7); /* Darker overlay */
+    justify-content: center;
+    align-items: center;
+}
+
+.help-modal-content {
+    background-color: #FFFFFF; /* White background */
+    margin: auto; /* Center modal */
+    padding: 40px; /* Increased padding */
+    border: none;
+    width: 90%; /* More responsive width */
+    max-width: 700px; /* Increased max-width */
+    border-radius: 12px; /* More rounded corners */
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35); /* Deeper shadow */
+    position: relative;
+    font-size: 15px; /* Increased font size for better readability */
+    line-height: 1.75; /* Improved readability */
+}
+
+.help-modal-content h2 {
+    color: #36454F; /* Charcoal */
+    font-size: 22px; /* Larger heading */
+    margin-top: 0;
+    margin-bottom: 20px; /* Increased margin */
+}
+
+.help-modal-content p {
+    margin-bottom: 12px; /* Adjusted margin */
+    color: #555; /* Default paragraph color */
+    font-size: 14px; /* Increased paragraph font size for readability */
+}
+
+.help-modal-content ul {
+    margin-top: 8px; /* Adjusted margin */
+    margin-bottom: 20px; /* Adjusted margin */
+    padding-left: 25px; /* Increased padding */
+}
+
+.help-modal-content li {
+    margin-bottom: 6px; /* Adjusted margin */
+    font-size: 14px; /* Increased list item font size for consistency */
+}
+
+.color-dot {
+    display: inline-block;
+    width: 12px; /* Slightly larger dot */
+    height: 12px; /* Slightly larger dot */
+    border-radius: 50%;
+    margin-right: 8px; /* More space */
+    vertical-align: middle;
+    border: 1px solid rgba(0,0,0,0.1); /* Subtle border for dots */
+}
+
+.close-button {
+    color: #6A7B8D; /* Medium grey for close button */
+    float: right;
+    font-size: 32px; /* Larger close button */
+    font-weight: normal; /* Less bold */
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    transition: color 0.2s ease;
+}
+
+.close-button:hover,
+.close-button:focus {
+    color: #36454F; /* Darker on hover */
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.category-filter {
+    background-color: #FFFFFF; /* White background */
+    border: none; /* Remove border */
+    border-radius: 12px; /* More rounded corners */
+    padding: 25px; /* Increased padding */
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08); /* Softer, more pronounced shadow */
+    width: 100%;
+}
+
+.category-filter h3 {
+    margin: 0 0 18px 0; /* Increased margin */
+    font-size: 18px; /* Larger heading */
+    color: #36454F; /* Charcoal */
+}
+
+.filter-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Two equal columns */
+    gap: 10px 12px; /* Row & column gaps for balanced spacing */
+    margin-bottom: 20px; /* Maintain spacing below filters */
+}
+
+/* Collapse to single column on narrower viewports for readability */
+@media (max-width: 768px) {
+    .filter-buttons {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+}
+
+.filter-btn {
+    background-color: #F8F8F8; /* Light grey for default */
+    border: 1px solid #E0E0E0; /* Light grey border */
+    padding: 12px 18px; /* Increased padding */
+    border-radius: 8px; /* More rounded */
+    cursor: pointer;
+    font-size: 13px; /* Slightly larger font */
+    transition: all 0.3s ease;
+    color: #36454F; /* Charcoal text */
+    text-align: left;
+    width: 100%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05); /* Subtle shadow */
+}
+
+.filter-btn:hover {
+    background-color: #E6EAF0; /* Lighter grey-blue on hover */
+    border-color: #C1CCD6; /* Slightly darker border on hover */
+}
+
+.filter-btn.active {
+    background-color: #FFA500; /* Keep orange */
+    color: white;
+    border-color: #FFA500;
+    box-shadow: 0 3px 8px rgba(255,165,0,0.3); /* Orange glow effect */
+}
+
+.poi-marker.hidden {
+    display: none;
+}
+
+.csv-actions {
+    display: flex;
+    flex-wrap: wrap; /* Allow buttons to wrap if space is limited */
+    gap: 10px; /* Space between buttons */
+    margin-top: 20px; /* Increased margin */
+}
+
+.csv-action-button {
+    flex: 1; /* Allow buttons to grow and shrink */
+    min-width: 120px; /* Minimum width for each button */
+    background-color: #FFA500; /* Naranja para botones de acción */
+    color: white;
+    padding: 12px 18px; /* Increased padding */
+    border: none;
+    border-radius: 8px; /* More rounded */
+    cursor: pointer;
+    font-size: 13px; /* Slightly larger font */
+    transition: background-color 0.25s ease, transform 0.2s ease;
+    text-align: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.csv-action-button:hover {
+    background-color: #E69500; /* Darker naranja on hover */
+    transform: translateY(-2px);
+}
+
+/* Route modal specific styles */
+.route-modal .route-modal-content {
+    max-width: 520px;
+    padding: 24px;
+}
+
+/* Make all interactive buttons display bold text for better emphasis */
+button,
+.filter-btn,
+.csv-action-button,
+.download-button,
+.help-button,
+.route-action-row button {
+    font-weight: 700;
+}
+
+.route-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.route-form label {
+    font-size: 13px;
+    color: #36454F;
+    margin-top: 6px;
+}
+
+.route-form select {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #E0E0E0;
+    background: #fff;
+    font-size: 13px;
+}
+
+.categories-checkboxes {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr; /* Tres columnas para las categorías */
+    gap: 8px;
+    margin-top: 6px;
+}
+
+/* Layout for origin/destination selects in the route modal */
+.route-form .select-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Dos columnas para Origen y Destino */
+    gap: 10px;
+    align-items: end;
+}
+
+/* Make action buttons align nicely in modal */
+.route-action-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.category-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: #F8F8F8;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.category-checkbox input {
+    transform: scale(1.1);
+}
+
+@media (max-width: 576px) {
+    .categories-checkboxes {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Route number marker styles: larger, high-contrast, clear border and shadow */
+.route-number-marker { 
+    /* ensure the divIcon wrapper doesn't add extra styles; inner bubble handles visuals */
+    background: transparent !important;
+    border: none;
+    box-shadow: none;
+    width: 36px;
+    height: 36px;
+}
+
+.route-number-bubble {
+    width: 36px;
+    height: 36px;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(180deg,#1A73E8,#155DD6);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: clamp(12px, 1.8vw, 14px); /* Responsive font to keep numbers readable on small and large viewports */
+    box-shadow: 0 6px 18px rgba(26,115,232,0.35), 0 2px 6px rgba(0,0,0,0.25);
+    border: 3px solid rgba(255,255,255,0.95);
+    text-shadow: 0 1px 1px rgba(0,0,0,0.35);
+    transform: translate(-50%, -50%);
+    line-height: 1;
+    padding: 0;
+}
+
+/* Tooltip for nearby places */
+.route-nearby-tooltip {
+    background: rgba(255,255,255,0.98);
+    color: #222;
+    border-radius: 8px;
+    padding: 10px 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.24);
+    font-size: clamp(12px, 1.6vw, 13px); /* Slightly responsive text */
+    line-height: 1.35;
+    max-width: 520px; /* Fixed px max width to avoid extremely narrow wrapping on wide screens */
+    min-width: 160px;
+    z-index: 9999 !important; /* Ensure tooltip displays above all map layers and UI */
+    pointer-events: auto; /* Allow interaction (hover) if needed */
+    white-space: normal; /* Allow wrapping for long names */
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    text-align: justify; /* Justify tooltip text for neat alignment */
+    max-height: 60vh; /* Prevent tooltip from growing beyond a portion of the screen */
+    overflow: auto; /* Enable internal scroll when content is long */
+}
+
+/* Ensure list items inside route tooltips wrap and justify nicely */
+.route-nearby-tooltip ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+    list-style: disc;
+}
+.route-nearby-tooltip li {
+    margin-bottom: 6px;
+    text-align: justify;
+    hyphens: auto;
+    word-break: break-word;
+}
+
+/* New: Toast Notification Styles */
+#toast-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 2000; /* Higher than modals */
+    pointer-events: none; /* Allow clicks to pass through container */
+}
+
+.toast {
+    background-color: #333;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 0; /* Start hidden */
+    transform: translateY(20px); /* Start slightly below */
+    transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+    min-width: 250px;
+    max-width: 350px;
+    text-align: center;
+    font-size: 13px;
+    pointer-events: auto; /* Allow interaction with individual toasts if needed, though for 3s they won't be clicked */
+}
+
+.toast.show {
+    opacity: 1; /* Fade in */
+    transform: translateY(0); /* Move to final position */
+}
+
+.toast.hide {
+    opacity: 0; /* Fade out */
+    transform: translateY(20px); /* Move back down as it fades */
+}
+
+/* Toast types */
+.toast-success {
+    background-color: #34A853; /* Green */
+}
+
+.toast-error {
+    background-color: #EA4335; /* Red */
+}
+
+.toast-warning {
+    background-color: #FBBC04; /* Yellow/Orange */
+    color: #333; /* Darker text for warning */
+}
+
+.toast-info {
+    background-color: #1A73E8; /* Blue */
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 992px) { /* Adjust breakpoint for better tablet view */
+    .container {
+        flex-direction: column;
+        padding: 20px; /* Slightly less padding */
+        gap: 25px;
+    }
+    
+    .sidebar {
+        width: 100%;
+    }
+    
+    .map-container {
+        height: 500px; /* Adjusted height */
+    }
+    
+    .csv-actions {
+        flex-direction: row; /* Keep row for larger small screens */
+        justify-content: center;
+    }
+    .csv-action-button {
+        flex: none; /* Reset flex to allow wrapping */
+        width: 48%; /* Adjust width for two columns */
+    }
+
+    #toast-container {
+        bottom: 10px;
+        right: 10px;
+        left: 10px; /* Center horizontally on small screens */
+        align-items: center; /* Center toasts */
+    }
+
+    .toast {
+        width: calc(100% - 20px); /* Full width minus padding */
+        max-width: 90%;
+    }
+}
+
+@media (max-width: 576px) { /* For very small screens (phones) */
+    .title-bar {
+        flex-direction: column;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        height: auto; /* Allow height to adjust */
+    }
+
+    .main-title {
+        font-size: 24px; /* Adjusted for smaller screens, increased from 20px */
+        margin-bottom: 5px;
+    }
+
+    .subtitle {
+        position: static; /* Remove absolute positioning */
+        text-align: center;
+        width: 100%;
+    }
+
+    .container {
+        padding: 15px;
+        gap: 20px;
+    }
+
+    .map-container {
+        height: 350px;
+        border-radius: 8px;
+    }
+
+    .sidebar, .category-filter, .help-modal-content {
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    .info-box {
+        max-width: 90%; /* Constrain info box on small screens */
+        padding: 15px;
+        border-radius: 6px;
+    }
+
+    .help-button {
+        width: 45px;
+        height: 45px;
+        font-size: 22px;
+        bottom: 15px;
+        right: 15px;
+    }
+
+    .help-modal-content {
+        padding: 25px;
+    }
+
+    .close-button {
+        font-size: 28px;
+        top: 10px;
+        right: 15px;
+    }
+
+    .csv-actions {
+        flex-direction: column; /* Stack buttons vertically on smallest screens */
+        gap: 8px;
+    }
+    .csv-action-button {
+        width: 100%; /* Full width */
+        padding: 10px;
+    }
+
+    .filter-btn {
+        padding: 10px 15px;
+        font-size: 12px;
+    }
+
+    #toast-container {
+        right: 50%;
+        transform: translateX(50%); /* Center horizontally on smallest screens */
+        bottom: 10px;
+        left: unset;
+        align-items: center; /* Ensure toasts are centered */
+    }
+
+    .toast {
+        min-width: unset; /* Remove min-width to allow shrinking */
+        width: calc(100% - 20px); /* Full width minus padding */
+        max-width: 300px; /* Limit max width for readability */
+    }
+}
+
+/* Footer styles */
+.site-footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(22, 27, 34, 0.98);
+    color: #E6EEF6;
+    padding: 10px 16px;
+    text-align: center;
+    font-size: 13px;
+    z-index: 1500; /* Above most UI elements but below modals */
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+}
+
+.site-footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+}
+
+/* Help modal footer (inside the help modal content) */
+.help-footer {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #F0F2F5;
+    color: #6A7B8D;
+    font-size: 13px;
+    text-align: center;
+}
+
+/* Ensure footer doesn't obscure important UI on small screens */
+@media (max-width: 576px) {
+    .site-footer {
+        font-size: 12px;
+        padding: 8px 12px;
+    }
+}
