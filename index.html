@@ -75,10 +75,18 @@
         </div>
         <div class="map-container">
             <div id="map" class="leaflet-map"></div>
-            <div id="info-box" class="info-box">
+            <div id="info-box" class="info-box" role="dialog" aria-hidden="true">
                 <button class="info-close" aria-label="Cerrar" title="Cerrar" style="position:absolute;right:8px;top:8px;background:transparent;border:none;font-size:20px;cursor:pointer;display:none;">&times;</button>
                 <h3 id="info-box-name"></h3>
                 <p id="info-box-description"></p>
+
+                <!-- New detailed ficha fields shown when se expande -->
+                <div id="info-box-details" style="display:none;margin-top:8px;">
+                    <p id="info-box-type" style="margin:6px 0;color:#444;font-weight:700;"></p>
+                    <p id="info-box-coords" style="margin:6px 0;color:#666;font-size:12px;"></p>
+                    <div id="info-box-extra" style="margin-top:8px;color:#333;"></div>
+                </div>
+
                 <button id="download-btn" class="download-button">Mostrar más</button>
             </div>
         </div>

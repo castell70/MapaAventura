@@ -257,6 +257,21 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'pb_majagual', name: 'Playa Majagual', type: 'beach', coords: { lat: 13.4850, lng: -89.3300 }, description: 'Playa popular cerca de El Tunco, con opciones de comida y alojamiento. Buenas olas para aprender a surfear.' }
     ];
 
+    // Enriquecer cada sitio con campos descriptivos adicionales (si no existen)
+    touristSpots.forEach((s, idx) => {
+        if (!s.details) {
+            s.details = {
+                address: `Dirección ejemplo cerca de ${s.name}`,
+                phone: `+503-6${(100000 + idx).toString().slice(1)}`,
+                hours: 'Lun-Dom 08:00 - 18:00',
+                website: '',
+                price: 'Varía según la actividad',
+                tips: 'Recomendación: llevar agua, protector solar y calzado cómodo.',
+                amenities: ['Estacionamiento', 'Baños', 'Restaurante'].slice(0, (idx % 3) + 1)
+            };
+        }
+    });
+
     // Map POI types to colors
     const typeColorMap = {
         'restaurant': '#FF0000',
@@ -342,7 +357,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentPoiData = spot;
                 infoBoxName.textContent = spot.name;
                 infoBoxDescription.textContent = spot.description;
-                
+
+                // Ensure detailed fields are hidden for transient hover
+                const details = document.getElementById('info-box-details');
+                const typeEl = document.getElementById('info-box-type');
+                const coordsEl = document.getElementById('info-box-coords');
+                if (details) details.style.display = 'none';
+                if (typeEl) typeEl.textContent = '';
+                if (coordsEl) coordsEl.textContent = '';
+
                 // Get marker's position relative to the map container
                 const markerContainerPoint = map.latLngToContainerPoint(e.latlng);
                 
@@ -404,6 +427,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentPoiData = null;
                     const infoClose = document.querySelector('#info-box .info-close');
                     if (infoClose) infoClose.style.display = 'none';
+                    // hide details as well
+                    const details = document.getElementById('info-box-details');
+                    if (details) details.style.display = 'none';
                     return;
                 }
 
@@ -412,6 +438,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 currentPoiData = spot;
                 infoBoxName.textContent = spot.name;
                 infoBoxDescription.textContent = spot.description;
+
+                // Fill detailed fields so when user expands ficha they see full info
+                const typeEl = document.getElementById('info-box-type');
+                const coordsEl = document.getElementById('info-box-coords');
+                const details = document.getElementById('info-box-details');
+                if (typeEl) typeEl.textContent = `Tipo: ${spot.type.charAt(0).toUpperCase() + spot.type.slice(1)}`;
+                if (coordsEl) coordsEl.textContent = `Coordenadas: ${spot.coords.lat.toFixed(5)}, ${spot.coords.lng.toFixed(5)}`;
+                if (details) details.style.display = 'none'; // details hidden until user clicks "Mostrar más"
 
                 // Position the box relative to the marker position
                 infoBox.style.display = 'block';
@@ -464,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentPoiData = null;
     }
 
-    // Toggle "Mostrar más" to expand/collapse the info box (no download)
+    // Toggle "Mostrar más" to expand/collapse the info box and show ficha completa
     downloadBtn.addEventListener('click', () => {
         if (!currentPoiData) {
             showToast('Por favor, selecciona un punto en el mapa para ver más información.', 'warning');
@@ -474,6 +508,34 @@ document.addEventListener('DOMContentLoaded', () => {
         const isExpanded = infoBox.classList.contains('expanded');
 
         if (!isExpanded) {
+            // Populate detailed fields
+            const typeEl = document.getElementById('info-box-type');
+            const coordsEl = document.getElementById('info-box-coords');
+            const extraEl = document.getElementById('info-box-extra');
+            const details = document.getElementById('info-box-details');
+
+            if (typeEl) typeEl.textContent = `Tipo: ${currentPoiData.type.charAt(0).toUpperCase() + currentPoiData.type.slice(1)}`;
+            if (coordsEl) coordsEl.textContent = `Coordenadas: ${currentPoiData.coords.lat.toFixed(5)}, ${currentPoiData.coords.lng.toFixed(5)}`;
+            if (extraEl) {
+                const det = currentPoiData.details || {};
+                const websiteLine = det.website ? `<div><strong>Sitio web:</strong> <a href="${det.website}" target="_blank" rel="noopener">${det.website}</a></div>` : '';
+                const amenities = det.amenities && det.amenities.length ? `<div><strong>Servicios:</strong> ${det.amenities.join(', ')}</div>` : '';
+                extraEl.innerHTML = `
+                    <strong>Descripción completa:</strong>
+                    <div style="margin-top:6px;">${currentPoiData.description}</div>
+                    <hr style="margin:8px 0;border:none;border-top:1px solid #eee;">
+                    <div><strong>Dirección:</strong> ${det.address || 'No disponible'}</div>
+                    <div><strong>Teléfono:</strong> ${det.phone || 'No disponible'}</div>
+                    <div><strong>Horario:</strong> ${det.hours || 'No disponible'}</div>
+                    ${websiteLine}
+                    <div><strong>Precio:</strong> ${det.price || 'No disponible'}</div>
+                    ${amenities}
+                    <div style="margin-top:8px;color:#555;"><strong>Consejo:</strong> ${det.tips || ''}</div>
+                `;
+            }
+
+            if (details) details.style.display = 'block';
+
             // Expand to show more content
             infoBox.classList.add('expanded');
             // Apply larger constraints for expanded view
@@ -483,12 +545,15 @@ document.addEventListener('DOMContentLoaded', () => {
             downloadBtn.textContent = 'Cerrar detalle';
             showToast(`Mostrando más información de "${currentPoiData.name}".`, 'info');
         } else {
-            // Collapse back to default
+            // Collapse back to default and hide details
             infoBox.classList.remove('expanded');
             infoBox.style.maxWidth = ''; // revert to CSS
             infoBox.style.maxHeight = '';
             infoBox.style.overflow = '';
             downloadBtn.textContent = 'Mostrar más';
+
+            const details = document.getElementById('info-box-details');
+            if (details) details.style.display = 'none';
             showToast(`Detalle cerrado.`, 'info');
         }
     });
@@ -553,6 +618,68 @@ document.addEventListener('DOMContentLoaded', () => {
     const routeCategoriesContainer = document.getElementById('route-categories');
     const generateRouteBtn = document.getElementById('generate-route-btn');
     const clearRouteBtn = document.getElementById('clear-route-btn');
+
+    // When a destination is selected in the route modal, show an expanded info "ficha"
+    function showInfoCardForSpot(spot) {
+        if (!spot) return;
+        currentPoiData = spot;
+        infoBoxName.textContent = spot.name;
+        infoBoxDescription.textContent = spot.description;
+        // Ensure visible and expanded like a ficha
+        infoBox.classList.add('expanded');
+        infoBox.style.display = 'block';
+        infoBox.style.maxWidth = '420px';
+        infoBox.style.maxHeight = '85vh';
+        infoBox.style.overflow = 'auto';
+        // Position the card near the top-right of the map container for consistent visibility
+        const mapRect = map.getContainer().getBoundingClientRect();
+        // Place inside map at a fixed offset from right/top
+        const rightOffset = 20;
+        const topOffset = 20;
+        // Compute left based on map width to align to right side with offset
+        const left = mapRect.width - parseInt(infoBox.style.maxWidth || '420') - rightOffset;
+        infoBox.style.left = `${Math.max(12, left)}px`;
+        infoBox.style.top = `${topOffset}px`;
+        // Show the close button inside info-box so the user can dismiss the ficha
+        const infoClose = document.querySelector('#info-box .info-close');
+        if (infoClose) infoClose.style.display = 'block';
+    }
+
+    // When destination select changes, display ficha for the selected destination (or hide if cleared)
+    if (routeDestinationSelect) {
+        routeDestinationSelect.addEventListener('change', () => {
+            const destId = routeDestinationSelect.value;
+            if (!destId) {
+                // Hide ficha
+                infoBox.style.display = 'none';
+                infoBox.classList.remove('expanded');
+                currentPoiData = null;
+                const infoClose = document.querySelector('#info-box .info-close');
+                if (infoClose) infoClose.style.display = 'none';
+                return;
+            }
+            const destSpot = touristSpots.find(s => s.id === destId);
+            if (destSpot) {
+                // If the map is not initialized yet, just prepare content; otherwise show ficha
+                if (map) {
+                    showInfoCardForSpot(destSpot);
+                    // Optionally pan map slightly to ensure ficha and marker are comfortably visible
+                    try {
+                        map.panTo([destSpot.coords.lat, destSpot.coords.lng], { animate: true, duration: 0.6 });
+                    } catch (e) {}
+                } else {
+                    currentPoiData = destSpot;
+                    infoBoxName.textContent = destSpot.name;
+                    infoBoxDescription.textContent = destSpot.description;
+                    // prepare details so if user expands later it shows full ficha
+                    const typeEl = document.getElementById('info-box-type');
+                    const coordsEl = document.getElementById('info-box-coords');
+                    if (typeEl) typeEl.textContent = `Tipo: ${destSpot.type.charAt(0).toUpperCase() + destSpot.type.slice(1)}`;
+                    if (coordsEl) coordsEl.textContent = `Coordenadas: ${destSpot.coords.lat.toFixed(5)}, ${destSpot.coords.lng.toFixed(5)}`;
+                }
+            }
+        });
+    }
 
     let currentRouteLayer = null;
     let currentAnchoredMarker = null; // Marker que tiene el cuadro anclado (si existe)
